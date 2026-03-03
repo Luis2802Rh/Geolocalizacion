@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Login - Geo Rutas</title>
+    <link rel="stylesheet" href="css/style.css">
+    <script src="https://unpkg.com/lucide@latest"></script>
+</head>
+
+<body class="auth-page">
+    <div class="auth-container">
+        <div class="glass-card">
+            <h1 style="text-align: center; color: var(--primary);">Geo Rutas</h1>
+            <p style="text-align: center; color: #ffffff; margin-bottom: 2rem;">Accede al panel de
+                administración o trazado</p>
+
+            <div id="alert" class="alert"></div>
+
+            <form id="loginForm">
+                <div class="form-group">
+                    <label for="correo">
+                        <i data-lucide="mail"
+                            style="width: 14px; height: 14px; vertical-align: middle; margin-right: 4px;"></i>
+                        Correo Electrónico
+                    </label>
+                    <input type="email" id="correo" placeholder="ejemplo@correo.com" required>
+                </div>
+                <div class="form-group">
+                    <label for="password">
+                        <i data-lucide="lock"
+                            style="width: 14px; height: 14px; vertical-align: middle; margin-right: 4px;"></i>
+                        Contraseña
+                    </label>
+                    <input type="password" id="password" placeholder="••••••••" required>
+                </div>
+                <div style="margin-top: 2rem;">
+                    <button type="submit" id="submitBtn">Iniciar Sesión</button>
+                </div>
+            </form>
+
+            <div style="margin-top: 1.5rem; text-align: center; font-size: 0.875rem;">
+                <span style="color: var(--text-muted);">¿No tienes cuenta?</span>
+                <a href="registro.html">Regístrate como trazador</a>
+            </div>
+        </div>
+    </div>
+
+    <script src="js/api.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            if (auth.isLoggedIn()) {
+                const role = auth.getRole();
+                window.location.href = role === 'admin' ? 'admin.html' : 'trazador.html';
+            }
+        });
+
+        const alertBox = document.getElementById('alert');
+        const loginForm = document.getElementById('loginForm');
+        const submitBtn = document.getElementById('submitBtn');
+
+        function showAlert(msg, type = 'error') {
+            alertBox.textContent = msg;
+            alertBox.className = `alert alert-${type}`;
+            alertBox.style.display = 'block';
+        }
+
+        loginForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+
+            const correo = document.getElementById('correo').value;
+            const password = document.getElementById('password').value;
+
+            submitBtn.disabled = true;
+            submitBtn.textContent = 'Autenticando...';
+            alertBox.style.display = 'none';
+
+            const result = await api.post('/services/auth/login.php', { correo, password });
+
+            if (result.success) {
+                auth.saveSession(result.data);
+                const role = result.data.rol;
+                window.location.href = role === 'admin' ? 'admin.html' : 'trazador.html';
+            } else {
+                showAlert(result.message);
+                submitBtn.disabled = false;
+                submitBtn.textContent = 'Iniciar Sesión';
+            }
+        });
+
+        // Initialize Lucide Icons
+        lucide.createIcons();
+    </script>
+</body>
+
+</html>

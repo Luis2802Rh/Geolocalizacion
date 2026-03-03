@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Dashboard - Geo Rutas</title>
+    <link rel="stylesheet" href="css/style.css">
+    <script src="https://unpkg.com/lucide@latest"></script>
+</head>
+
+<body>
+    <header class="header">
+        <h2 class="top-logo" style="margin: 0;">Geo Rutas <span style="font-weight: 300; opacity: 0.7;">Admin</span>
+        </h2>
+        <div style="display: flex; align-items: center; gap: 1.5rem;">
+            <span id="adminName"
+                style="font-size: 0.875rem; color: var(--text-muted); display: flex; align-items: center; gap: 8px;">
+                <i data-lucide="user-circle" style="width: 18px; height: 18px;"></i>
+                Cargando...
+            </span>
+            <button onclick="auth.logout()" class="btn-sm secondary"
+                style="display: flex; align-items: center; gap: 6px;">
+                <i data-lucide="log-out" style="width: 14px; height: 14px;"></i>
+                Saliendo
+            </button>
+        </div>
+    </header>
+
+    <main class="container">
+        <div id="alert" class="alert"></div>
+
+        <section class="glass-card" style="max-width: 1000px; margin: 0 auto; padding: 2rem;">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem;">
+                <h3 style="margin-bottom: 0; display: flex; align-items: center; gap: 10px;">
+                    <i data-lucide="users" style="color: var(--primary);"></i>
+                    Trazadores Pendientes
+                </h3>
+                <button id="refreshBtn" class="btn-sm"
+                    style="width: auto; display: flex; align-items: center; gap: 6px;">
+                    <i data-lucide="refresh-cw" style="width: 14px; height: 14px;"></i>
+                    Actualizar
+                </button>
+            </div>
+
+            <div class="table-container">
+                <table id="pendingTable">
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Nombre</th>
+                            <th>Correo</th>
+                            <th>Fecha Registro</th>
+                            <th style="text-align: right;">Acciones</th>
+                        </tr>
+                    </thead>
+                    <tbody id="pendingList">
+                        <tr>
+                            <td colspan="5" style="text-align: center; color: var(--text-muted); padding: 2rem;">
+                                Cargando usuarios...</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    </main>
+
+    <script src="js/api.js"></script>
+    <script src="js/admin.js"></script>
+    <script>
+        // Iniciar Lucide
+        lucide.createIcons();
+    </script>
+</body>
+
+</html>

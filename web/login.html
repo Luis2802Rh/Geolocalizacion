@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <title>Login - GEO RUTAS</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <style>
+    body{font-family:Arial;margin:30px;max-width:420px}
+    input,button{width:100%;padding:10px;margin:8px 0}
+    .msg{padding:10px;border-radius:8px;margin-top:10px}
+    .ok{background:#e9ffe9;border:1px solid #7ad27a}
+    .err{background:#ffe9e9;border:1px solid #d27a7a}
+  </style>
+</head>
+<body>
+  <h2>Iniciar sesión</h2>
+
+  <input id="correo" type="email" placeholder="Correo" />
+  <input id="password" type="password" placeholder="Contraseña" />
+  <button id="btn">Entrar</button>
+
+  <p>¿No tienes cuenta? <a href="register.html">Regístrate</a></p>
+
+  <div id="out"></div>
+
+<script>
+const API_BASE = "/geo_rutas/api";
+
+function show(msg, ok=false){
+  const out = document.getElementById("out");
+  out.innerHTML = `<div class="msg ${ok?'ok':'err'}">${msg}</div>`;
+}
+
+document.getElementById("btn").addEventListener("click", async () => {
+  const correo = document.getElementById("correo").value.trim();
+  const password = document.getElementById("password").value.trim();
+
+  if(!correo || !password) return show("Completa correo y contraseña.");
+
+  try{
+    const r = await fetch(`${API_BASE}/services/auth/login.php`, {
+      method: "POST",
+      headers: {"Content-Type":"application/json"},
+      body: JSON.stringify({correo, password})
+    });
+
+    const j = await r.json();
+    if(!r.ok || !j.success) return show(j.message || "Error en login");
+
+    localStorage.setItem("token", j.data.token);
+    localStorage.setItem("rol", j.data.rol);
+    localStorage.setItem("nombre", j.data.nombre);
+
+    if(j.data.rol === "admin") location.href = "admin.html";
+    else location.href = "trazador.html";
+
+  }catch(e){
+    show("No se pudo conectar al servidor.");
+  }
+});
+</script>
+</body>
+</html>

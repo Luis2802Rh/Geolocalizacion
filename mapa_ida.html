@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Trazar Ida - Geo Rutas</title>
+    <link rel="stylesheet" href="css/style.css">
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        #map {
+            height: calc(100vh - 160px);
+            width: 100%;
+            border-radius: 20px;
+            margin-top: 1rem;
+            box-shadow: var(--glass-shadow);
+            border: 1px solid var(--border);
+        }
+
+        .map-overlay {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            z-index: 10;
+        }
+    </style>
+</head>
+
+<body data-route-type="ida">
+    <header class="header">
+        <h2 class="top-logo" style="margin: 0;">Geo Rutas <span style="font-weight: 300; opacity: 0.7;">Mapa</span></h2>
+        <div style="display: flex; align-items: center; gap: 1.5rem;">
+            <span id="microName" style="font-size: 1rem; font-weight: 600; color: var(--primary);">Cargando
+                micro...</span>
+            <button onclick="window.location.href='trazador.html'" class="btn-sm secondary">Cancelar</button>
+        </div>
+    </header>
+
+    <main class="container" style="max-width: 1400px; padding: 1rem 2rem;">
+        <div
+            style="display: flex; justify-content: space-between; align-items: center; background: var(--card-bg); padding: 1rem 1.5rem; border-radius: 16px; border: 1px solid var(--border); backdrop-filter: blur(10px);">
+            <div>
+                <h3 id="routeTitle" style="margin: 0; font-size: 1.1rem;">Trazando ruta...</h3>
+                <p style="font-size: 0.8rem; color: var(--text-muted); margin: 0;">Da clic en el mapa para marcar los
+                    puntos del recorrido real.</p>
+            </div>
+            <div style="display: flex; gap: 10px; align-items: center;">
+                <div style="padding: 0 1rem; border-right: 1px solid var(--border); text-align: center;">
+                    <div id="pointsCount" style="font-weight: 700; font-size: 1.25rem; color: var(--primary);">0</div>
+                    <div style="font-size: 0.6rem; text-transform: uppercase;">Puntos</div>
+                </div>
+                <button id="undoBtn" class="btn-sm secondary" title="Deshacer último">
+                    <i data-lucide="undo-2" style="width: 16px; height: 16px;"></i>
+                </button>
+                <button id="clearBtn" class="btn-sm secondary" style="color: var(--error);" title="Limpiar todo">
+                    <i data-lucide="trash-2" style="width: 16px; height: 16px;"></i>
+                </button>
+                <button id="saveBtn" style="width: auto; padding: 0.6rem 2rem; background: var(--success);">
+                    Guardar Ida y Continuar
+                </button>
+            </div>
+        </div>
+
+        <div id="map"></div>
+    </main>
+
+    <script src="js/api.js"></script>
+    <script src="js/trazador_mapa.js"></script>
+
+    <!-- TODO: Colocar aquí la GOOGLE_MAPS_API_KEY -->
+    <script src="https://maps.googleapis.com/maps/api/js?key=YOUR_API_KEY&libraries=geometry&callback=initMap" async
+        defer></script>
+
+    <script>
+        lucide.createIcons();
+    </script>
+</body>
+
+</html>

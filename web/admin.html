@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <title>Admin - GEO RUTAS</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <style>
+    body{font-family:Arial;margin:30px}
+    table{border-collapse:collapse;width:100%;max-width:900px}
+    th,td{border:1px solid #ccc;padding:8px}
+    button{padding:6px 10px;cursor:pointer}
+    .top{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+    .msg{padding:10px;border-radius:8px;margin:10px 0;max-width:900px}
+    .ok{background:#e9ffe9;border:1px solid #7ad27a}
+    .err{background:#ffe9e9;border:1px solid #d27a7a}
+  </style>
+</head>
+<body>
+  <div class="top">
+    <h2>Panel Admin</h2>
+    <div id="who"></div>
+    <button onclick="logout()">Cerrar sesión</button>
+  </div>
+
+  <div id="out"></div>
+
+  <h3>Usuarios pendientes</h3>
+  <button onclick="loadPendientes()">Recargar</button>
+
+  <table>
+    <thead>
+      <tr>
+        <th>ID</th><th>Nombre</th><th>Correo</th><th>Rol</th><th>Creado</th><th>Acción</th>
+      </tr>
+    </thead>
+    <tbody id="tb"></tbody>
+  </table>
+
+<script>
+const API_BASE = "/geo_rutas/api";
+
+function show(msg, ok=false){
+  const out = document.getElementById("out");
+  out.innerHTML = `<div class="msg ${ok?'ok':'err'}">${msg}</div>`;
+}
+
+function token(){
+  return localStorage.getItem("token");
+}
+
+function authHeaders(){
+  return {
+    "Content-Type":"application/json",
+    "Authorization":"Bearer " + token()
+  };
+}
+
+function logout(){
+  localStorage.removeItem("token");
+  localStorage.removeItem("rol");
+  localStorage.removeItem("nombre");
+  location.href="login.html";
+}
+
+(function guard(){
+  if(!token()) return logout();
+  if(localStorage.getItem("rol") !== "admin") return logout();
+  document.getElementById("who").textContent = "Hola, " + (localStorage.getItem("nombre") || "Admin");
+})();
+
+async function loadPendientes(){
+  try{
+    const r = await fetch(`${API_BASE}/services/admin/list_pending_users.php`, {
+      method: "GET",
+      headers: { "Authorization": "Bearer " + token() }
+    });
+
+    const j = await r.json();
+    if(!r.ok || !j.success) return show(j.message || "Error al listar", false);
+
+    const tb = document.getElementById("tb");
+    tb.innerHTML = "";
+
+    if(!j.data || j.data.length === 0){
+      tb.innerHTML = `<tr><td colspan="6">No hay pendientes</td></tr>`;
+      return;
+    }
+
+    j.data.forEach(u => {
+      const tr = document.createElement("tr");
+      tr.innerHTML = `
+        <td>${u.id}</td>
+        <td>${u.nombre}</td>
+        <td>${u.correo}</td>
+        <td>${u.rol}</td>
+        <td>${u.created_at}</td>
+        <td><button onclick="aprobar(${u.id})">Aprobar</button></td>
+      `;
+      tb.appendChild(tr);
+    });
+
+  }catch(e){
+    show("No se pudo conectar al servidor.", false);
+  }
+}
+
+async function aprobar(usuario_id){
+  if(!confirm("¿Aprobar usuario " + usuario_id + "?")) return;
+
+  try{
+    const r = await fetch(`${API_BASE}/services/admin/approve_user.php`, {
+      method: "PUT",
+      headers: authHeaders(),
+      body: JSON.stringify({ usuario_id })
+    });
+
+    const j = await r.json();
+    if(!r.ok || !j.success) return show(j.message || "No se pudo aprobar", false);
+
+    show("Usuario aprobado ✅", true);
+    loadPendientes();
+
+  }catch(e){
+    show("No se pudo conectar al servidor.", false);
+  }
+}
+
+loadPendientes();
+</script>
+</body>
+</html>

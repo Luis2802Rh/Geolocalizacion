@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Trazador Manual</title>
+    <meta charset="utf-8" />
+
+    <!-- Leaflet CSS -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet/dist/leaflet.css"/>
+
+    <style>
+        #map {
+            height: 80vh;
+            width: 100%;
+        }
+        .controls {
+            padding: 10px;
+            background: #f4f4f4;
+        }
+        button {
+            margin-right: 10px;
+            padding: 8px 12px;
+        }
+    </style>
+</head>
+<body>
+
+<div class="controls">
+    <button onclick="setMode('ida')">Modo IDA</button>
+    <button onclick="setMode('regreso')">Modo REGRESO</button>
+    <button onclick="clearRoute()">Limpiar</button>
+    <button onclick="saveRoute()">Guardar</button>
+</div>
+
+<div id="map"></div>
+
+<!-- Leaflet JS -->
+<script src="https://unpkg.com/leaflet/dist/leaflet.js"></script>
+
+<script>
+let map = L.map('map').setView([20.085, -98.37], 14);
+
+L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    attribution: '&copy; OpenStreetMap contributors'
+}).addTo(map);
+
+let currentMode = null;
+
+let idaPoints = [];
+let regresoPoints = [];
+
+let idaPolyline = L.polyline([], {color: 'blue'}).addTo(map);
+let regresoPolyline = L.polyline([], {color: 'red'}).addTo(map);
+
+function setMode(mode) {
+    currentMode = mode;
+    alert("Modo activado: " + mode);
+}
+
+map.on('click', function(e) {
+
+    if (!currentMode) return;
+
+    let point = [e.latlng.lat, e.latlng.lng];
+
+    if (currentMode === 'ida') {
+        idaPoints.push(point);
+        idaPolyline.setLatLngs(idaPoints);
+    }
+
+    if (currentMode === 'regreso') {
+        regresoPoints.push(point);
+        regresoPolyline.setLatLngs(regresoPoints);
+    }
+});
+
+function clearRoute() {
+    idaPoints = [];
+    regresoPoints = [];
+    idaPolyline.setLatLngs([]);
+    regresoPolyline.setLatLngs([]);
+}
+
+function saveRoute() {
+
+    if (idaPoints.length === 0 && regresoPoints.length === 0) {
+        alert("No hay puntos para guardar");
+        return;
+    }
+
+    if (idaPoints.length > 0) {
+        fetch("api/rutas/guardar_puntos.php", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+                ruta_id: 1,
+                tipo: "ida",
+                puntos: idaPoints.map(p => ({
+                    latitud: p[0],
+                    longitud: p[1]
+                }))
+            })
+        });
+    }
+
+    if (regresoPoints.length > 0) {
+        fetch("api/rutas/guardar_puntos.php", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+                ruta_id: 1,
+                tipo: "regreso",
+                puntos: regresoPoints.map(p => ({
+                    latitud: p[0],
+                    longitud: p[1]
+                }))
+            })
+        });
+    }
+
+    alert("Ruta guardada");
+}
+
+
+function cargarRuta() {
+
+    fetch("api/rutas/obtener_ruta.php?ruta_id=1")
+    .then(response => response.json())
+    .then(data => {
+
+        if (data.status !== "success") {
+            console.log("No hay ruta");
+            return;
+        }
+
+        // Cargar IDA
+        if (data.ruta.ida.length > 0) {
+
+            idaPoints = data.ruta.ida.map(p => [
+                parseFloat(p.latitud),
+                parseFloat(p.longitud)
+            ]);
+
+            idaPolyline.setLatLngs(idaPoints);
+        }
+
+        // Cargar REGRESO
+        if (data.ruta.regreso.length > 0) {
+
+            regresoPoints = data.ruta.regreso.map(p => [
+                parseFloat(p.latitud),
+                parseFloat(p.longitud)
+            ]);
+
+            regresoPolyline.setLatLngs(regresoPoints);
+        }
+
+        console.log("Ruta cargada correctamente");
+    })
+    .catch(error => {
+        console.error("Error cargando ruta:", error);
+    });
+}
+</script>
+
+</body>
+</html>

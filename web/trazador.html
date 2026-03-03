@@ -1,0 +1,210 @@
+
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <title>Trazador - Crear Combi</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <style>
+    body{font-family:Arial;margin:30px;max-width:1000px}
+    .top{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+    .card{border:1px solid #ccc;border-radius:10px;padding:12px;margin:12px 0}
+    input,button{padding:9px}
+    input{width:100%;box-sizing:border-box}
+    button{cursor:pointer}
+    table{width:100%;border-collapse:collapse;margin-top:10px}
+    th,td{border:1px solid #ccc;padding:8px}
+    .row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+    .msg{padding:10px;border-radius:8px;margin:10px 0}
+    .ok{background:#e9ffe9;border:1px solid #7ad27a}
+    .err{background:#ffe9e9;border:1px solid #d27a7a}
+    .actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:10px}
+  </style>
+</head>
+<body>
+  <div class="top">
+    <h2>Panel Trazador</h2>
+    <div id="who"></div>
+    <button onclick="logout()">Cerrar sesión</button>
+  </div>
+
+  <div id="out"></div>
+
+  <div class="card">
+    <h3>Paso 1: Datos de la combi</h3>
+
+    <div class="row">
+      <div>
+        <label>Número de unidad</label>
+        <input id="numero_unidad" placeholder="Ej. Combi 12" />
+      </div>
+      <div>
+        <label>Placa (opcional)</label>
+        <input id="placa" placeholder="Ej. ABC-123" />
+      </div>
+    </div>
+
+    <div style="margin-top:10px">
+      <label>Descripción (opcional)</label>
+      <input id="descripcion" placeholder="Ej. Ruta centro / horarios / notas" />
+    </div>
+  </div>
+
+  <div class="card">
+    <h3>Tabla de precios</h3>
+
+    <div class="row">
+      <div>
+        <label>Origen</label>
+        <input id="origen" placeholder="Ej. Centro" />
+      </div>
+      <div>
+        <label>Destino</label>
+        <input id="destino" placeholder="Ej. Universidad" />
+      </div>
+    </div>
+
+    <div class="row" style="margin-top:10px">
+      <div>
+        <label>Precio</label>
+        <input id="precio" type="number" step="0.50" placeholder="Ej. 12.00" />
+      </div>
+      <div class="actions" style="align-items:end">
+        <button onclick="addPrecio()">Agregar fila</button>
+        <button onclick="clearPrecios()">Limpiar tabla</button>
+      </div>
+    </div>
+
+    <table>
+      <thead>
+        <tr><th>#</th><th>Origen</th><th>Destino</th><th>Precio</th><th>Acción</th></tr>
+      </thead>
+      <tbody id="tb"></tbody>
+    </table>
+
+    <div class="actions">
+      <button onclick="guardarTodo()">Guardar y continuar (Mapa)</button>
+    </div>
+  </div>
+
+<script>
+const API_BASE = "/geo_rutas/api";
+let precios = [];
+
+function show(msg, ok=false){
+  document.getElementById("out").innerHTML =
+    `<div class="msg ${ok?'ok':'err'}">${msg}</div>`;
+}
+
+function token(){ return localStorage.getItem("token"); }
+function logout(){ localStorage.clear(); location.href="login.html"; }
+
+(function guard(){
+  if(!token()) return logout();
+  if(localStorage.getItem("rol") !== "trazador") return logout();
+  document.getElementById("who").textContent = "Hola, " + (localStorage.getItem("nombre") || "Trazador");
+})();
+
+function render(){
+  const tb = document.getElementById("tb");
+  tb.innerHTML = "";
+  if(precios.length === 0){
+    tb.innerHTML = `<tr><td colspan="5">Agrega al menos 1 precio</td></tr>`;
+    return;
+  }
+  precios.forEach((p, idx) => {
+    const tr = document.createElement("tr");
+    tr.innerHTML = `
+      <td>${idx+1}</td>
+      <td>${p.origen}</td>
+      <td>${p.destino}</td>
+      <td>${Number(p.precio).toFixed(2)}</td>
+      <td><button onclick="delPrecio(${idx})">Eliminar</button></td>
+    `;
+    tb.appendChild(tr);
+  });
+}
+
+function addPrecio(){
+  const origen = document.getElementById("origen").value.trim();
+  const destino = document.getElementById("destino").value.trim();
+  const precio = document.getElementById("precio").value;
+
+  if(!origen || !destino || !precio){
+    return show("Completa origen, destino y precio.");
+  }
+
+  precios.push({origen, destino, precio: parseFloat(precio)});
+  document.getElementById("origen").value = "";
+  document.getElementById("destino").value = "";
+  document.getElementById("precio").value = "";
+  show("", true);
+  render();
+}
+
+function delPrecio(i){
+  precios.splice(i,1);
+  render();
+}
+
+function clearPrecios(){
+  precios = [];
+  render();
+}
+
+async function guardarTodo(){
+  const numero_unidad = document.getElementById("numero_unidad").value.trim();
+  const placa = document.getElementById("placa").value.trim();
+  const descripcion = document.getElementById("descripcion").value.trim();
+
+  if(!numero_unidad) return show("Número de unidad requerido.");
+  if(precios.length === 0) return show("Agrega al menos 1 precio.");
+
+  try{
+    // 1) Crear combi
+    const r1 = await fetch(`${API_BASE}/combis/create_combi.php`, {
+      method: "POST",
+      headers: {"Content-Type":"application/json"},
+      body: JSON.stringify({ numero_unidad, placa, descripcion })
+    });
+    const j1 = await r1.json();
+    if(!r1.ok || j1.status !== "success") return show(j1.message || "Error al crear combi");
+
+    const combi_id = j1.combi_id;
+    if(!combi_id) return show("No se recibió combi_id. Ajusta create_combi.php para devolverlo.");
+
+    // 2) Insertar precios (uno por uno)
+    for(const p of precios){
+      const r2 = await fetch(`${API_BASE}/precios/crear_precio.php`, {
+        method: "POST",
+        headers: {"Content-Type":"application/json"},
+        body: JSON.stringify({
+          combi_id,
+          origen: p.origen,
+          destino: p.destino,
+          precio: p.precio
+        })
+      });
+      const j2 = await r2.json();
+      if(!r2.ok || j2.status !== "success"){
+        return show((j2 && j2.message) ? j2.message : "Error al registrar un precio");
+      }
+    }
+
+    show("✅ Combi y precios guardados. Siguiente: mapa (ida).", true);
+
+    // Guardar combi_id para el siguiente paso (mapa)
+    localStorage.setItem("combi_id_actual", combi_id);
+
+    // Aquí ya rediriges al mapa:
+    // location.href = "mapa_ida.html";
+
+  }catch(e){
+    show("No se pudo conectar al servidor.");
+  }
+}
+
+render();
+</script>
+</body>
+</html>

@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Registro - Geo Rutas</title>
+    <link rel="stylesheet" href="css/style.css">
+    <script src="https://unpkg.com/lucide@latest"></script>
+</head>
+
+<body class="auth-page">
+    <div class="auth-container">
+        <div class="glass-card">
+            <h1 style="text-align: center; color: var(--primary);">Registro</h1>
+            <p style="text-align: center; color: #ffffff; margin-bottom: 2rem;">Únete como trazador de rutas
+            </p>
+
+            <div id="alert" class="alert"></div>
+
+            <form id="registerForm">
+                <div class="form-group">
+                    <label for="nombre">
+                        <i data-lucide="user"
+                            style="width: 14px; height: 14px; vertical-align: middle; margin-right: 4px;"></i>
+                        Nombre Completo
+                    </label>
+                    <input type="text" id="nombre" placeholder="Tu nombre y apellidos" required>
+                </div>
+                <div class="form-group">
+                    <label for="correo">
+                        <i data-lucide="mail"
+                            style="width: 14px; height: 14px; vertical-align: middle; margin-right: 4px;"></i>
+                        Correo Electrónico
+                    </label>
+                    <input type="email" id="correo" placeholder="ejemplo@correo.com" required>
+                </div>
+                <div class="form-group">
+                    <label for="password">
+                        <i data-lucide="lock"
+                            style="width: 14px; height: 14px; vertical-align: middle; margin-right: 4px;"></i>
+                        Contraseña
+                    </label>
+                    <input type="password" id="password" placeholder="••••••••" required>
+                </div>
+                <div style="margin-top: 2rem;">
+                    <button type="submit" id="submitBtn">Registrarme</button>
+                </div>
+            </form>
+
+            <div style="margin-top: 1.5rem; text-align: center; font-size: 0.875rem;">
+                <span style="color: var(--text-muted);">¿Ya tienes cuenta?</span>
+                <a href="index.html">Inicia sesión</a>
+            </div>
+        </div>
+    </div>
+
+    <script src="js/api.js"></script>
+    <script>
+        const alertBox = document.getElementById('alert');
+        const registerForm = document.getElementById('registerForm');
+        const submitBtn = document.getElementById('submitBtn');
+
+        function showAlert(msg, type = 'error') {
+            alertBox.textContent = msg;
+            alertBox.className = `alert alert-${type}`;
+            alertBox.style.display = 'block';
+        }
+
+        registerForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+
+            const nombre = document.getElementById('nombre').value;
+            const correo = document.getElementById('correo').value;
+            const password = document.getElementById('password').value;
+
+            submitBtn.disabled = true;
+            submitBtn.textContent = 'Procesando...';
+            alertBox.style.display = 'none';
+
+            const result = await api.post('/services/auth/register.php', { nombre, correo, password });
+
+            if (result.success) {
+                showAlert('Registro exitoso. Tu cuenta está pendiente de aprobación por el administrador.', 'success');
+                registerForm.reset();
+                submitBtn.disabled = false;
+                submitBtn.textContent = 'Registrarme';
+
+                // Redirigir al login después de un momento
+                setTimeout(() => {
+                    window.location.href = 'index.html';
+                }, 4000);
+            } else {
+                showAlert(result.message);
+                submitBtn.disabled = false;
+                submitBtn.textContent = 'Registrarme';
+            }
+        });
+
+        // Initialize Lucide Icons
+        lucide.createIcons();
+    </script>
+</body>
+
+</html>
