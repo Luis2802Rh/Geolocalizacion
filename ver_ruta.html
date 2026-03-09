@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ver Ruta - Geo Rutas</title>
+    <link rel="stylesheet" href="css/style.css">
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        #map {
+            height: calc(100vh - 160px);
+            width: 100%;
+            border-radius: 20px;
+            margin-top: 1rem;
+            box-shadow: var(--glass-shadow);
+            border: 1px solid var(--border);
+        }
+
+        .map-overlay {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            z-index: 10;
+        }
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 0.85rem;
+            color: var(--text-muted);
+        }
+
+        .legend-color {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+        }
+    </style>
+</head>
+
+<body data-route-type="ver">
+    <header class="header">
+        <h2 class="top-logo" style="margin: 0;">Geo Rutas <span style="font-weight: 300; opacity: 0.7;">Visor de
+                Ruta</span></h2>
+        <div style="display: flex; align-items: center; gap: 1.5rem;">
+            <span id="microName" style="font-size: 1rem; font-weight: 600; color: var(--success);">Cargando
+                micro...</span>
+            <button onclick="window.history.back()" class="btn-sm secondary">Regresar</button>
+        </div>
+    </header>
+
+    <main class="container" style="max-width: 1400px; padding: 1rem 2rem;">
+        <div
+            style="display: flex; justify-content: space-between; align-items: center; background: var(--card-bg); padding: 1rem 1.5rem; border-radius: 16px; border: 1px solid var(--border); backdrop-filter: blur(10px);">
+            <div>
+                <h3 id="routeTitle" style="margin: 0; font-size: 1.1rem;">Visualizando Ruta (Solo Lectura)</h3>
+                <p style="font-size: 0.8rem; color: var(--text-muted); margin: 0;">Esta es la ruta oficial subida por el
+                    trazador.</p>
+            </div>
+            <div style="display: flex; gap: 1rem; align-items: center;">
+                <div class="legend-item">
+                    <div class="legend-color" style="background-color: #4f46e5;"></div>
+                    <span>Ida</span>
+                </div>
+                <div class="legend-item">
+                    <div class="legend-color" style="background-color: #ef4444;"></div>
+                    <span>Regreso</span>
+                </div>
+                <div style="padding-left: 1rem; border-left: 1px solid var(--border); text-align: center;">
+                    <button onclick="window.location.reload()" class="btn-sm secondary" title="Centrar">
+                        <i data-lucide="focus" style="width: 16px; height: 16px;"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <div id="map"></div>
+    </main>
+
+    <script src="js/api.js"></script>
+    <script src="js/ver_ruta.js"></script>
+
+    <!-- TODO: Colocar aquí la GOOGLE_MAPS_API_KEY -->
+    <script
+        src="https://maps.googleapis.com/maps/api/js?key=AIzaSyCRRE4L6cpDxg1m8-6Tbrl9jDVBOw9SycQ&libraries=geometry&callback=initMap"
+        async defer></script>
+
+    <script>
+        lucide.createIcons();
+    </script>
+</body>
+
+</html>

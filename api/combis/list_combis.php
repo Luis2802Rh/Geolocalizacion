@@ -16,10 +16,11 @@ $conexion = $database->connect();
 $sql = "
     SELECT 
         c.*,
-        (SELECT r.id FROM rutas r WHERE r.combi_id = c.id LIMIT 1) as ruta_id,
-        (SELECT COUNT(*) FROM ruta_puntos rp JOIN rutas r2 ON rp.ruta_id = r2.id WHERE r2.combi_id = c.id AND rp.tipo = 'ida') as puntos_ida,
-        (SELECT COUNT(*) FROM ruta_puntos rp JOIN rutas r2 ON rp.ruta_id = r2.id WHERE r2.combi_id = c.id AND rp.tipo = 'regreso') as puntos_regreso
+        r.id as ruta_id,
+        CASE WHEN r.polyline_ida IS NOT NULL AND r.polyline_ida != '' THEN 1 ELSE 0 END as tiene_ida,
+        CASE WHEN r.polyline_regreso IS NOT NULL AND r.polyline_regreso != '' THEN 1 ELSE 0 END as tiene_regreso
     FROM combis c
+    LEFT JOIN rutas r ON r.combi_id = c.id
     WHERE c.usuario_id = ?
     ORDER BY c.id DESC
 ";
@@ -31,7 +32,7 @@ try {
 
     // Formatear estado para el frontend
     foreach ($combis as &$combi) {
-        $combi["estado_ruta"] = ($combi["puntos_ida"] > 0 && $combi["puntos_regreso"] > 0) ? "ruta lista" : "sin ruta";
+        $combi["estado_ruta"] = ($combi["tiene_ida"] == 1 && $combi["tiene_regreso"] == 1) ? "ruta lista" : "sin ruta";
     }
 
     Response::success($combis);

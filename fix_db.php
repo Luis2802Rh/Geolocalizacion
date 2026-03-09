@@ -23,6 +23,18 @@ try {
         echo "ℹ️ 'creada_por' ya existe en 'rutas'.<br>";
     }
 
+    try {
+        $db->exec("ALTER TABLE rutas ADD COLUMN polyline_ida TEXT AFTER creada_por");
+        $db->exec("ALTER TABLE rutas ADD COLUMN polyline_regreso TEXT AFTER polyline_ida");
+        $db->exec("ALTER TABLE rutas ADD COLUMN distancia_ida INT AFTER polyline_regreso");
+        $db->exec("ALTER TABLE rutas ADD COLUMN distancia_regreso INT AFTER distancia_ida");
+        $db->exec("ALTER TABLE rutas ADD COLUMN duracion_ida INT AFTER distancia_regreso");
+        $db->exec("ALTER TABLE rutas ADD COLUMN duracion_regreso INT AFTER duracion_ida");
+        echo "✅ Columnas de rutas guardadas agregadas.<br>";
+    } catch (Exception $e) {
+        echo "ℹ️ Columnas de rutas guardadas ya existen.<br>";
+    }
+
     // 3. Modificar 'combis' para eliminar 'placa' si existe (limpieza opcional)
     try {
         $db->exec("ALTER TABLE combis DROP COLUMN placa");

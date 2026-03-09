@@ -49,13 +49,16 @@
                     <div id="pointsCount" style="font-weight: 700; font-size: 1.25rem; color: var(--primary);">0</div>
                     <div style="font-size: 0.6rem; text-transform: uppercase;">Puntos</div>
                 </div>
+                <button id="addWaypointBtn" class="btn-sm secondary" title="Agregar parada" style="display: none;">
+                    <i data-lucide="map-pin" style="width: 16px; height: 16px;"></i> Parada
+                </button>
                 <button id="undoBtn" class="btn-sm secondary" title="Deshacer último">
                     <i data-lucide="undo-2" style="width: 16px; height: 16px;"></i>
                 </button>
                 <button id="clearBtn" class="btn-sm secondary" style="color: var(--error);" title="Limpiar todo">
                     <i data-lucide="trash-2" style="width: 16px; height: 16px;"></i>
                 </button>
-                <button id="saveBtn" style="width: auto; padding: 0.6rem 2rem; background: var(--success);">
+                <button id="saveBtn" style="width: auto; padding: 0.6rem 2rem; background: var(--success);" disabled>
                     Guardar Ida y Continuar
                 </button>
             </div>
@@ -68,8 +71,9 @@
     <script src="js/trazador_mapa.js"></script>
 
     <!-- TODO: Colocar aquí la GOOGLE_MAPS_API_KEY -->
-    <script src="https://maps.googleapis.com/maps/api/js?key=YOUR_API_KEY&libraries=geometry&callback=initMap" async
-        defer></script>
+    <script
+        src="https://maps.googleapis.com/maps/api/js?key=AIzaSyCRRE4L6cpDxg1m8-6Tbrl9jDVBOw9SycQ&libraries=geometry&callback=initMap"
+        async defer></script>
 
     <script>
         lucide.createIcons();

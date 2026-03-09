@@ -100,8 +100,14 @@ function renderMicros(micros) {
             <div style="display: flex; gap: 10px;">
                 <button onclick="trazarMicro(${micro.id}, '${micro.numero_unidad}', ${micro.ruta_id || 'null'})" class="btn-sm" style="flex: 1;">
                     <i data-lucide="map-pin" style="width: 14px; height: 14px; vertical-align: middle; margin-right: 4px;"></i>
-                    ${hasRoute ? 'Ver/Editar Ruta' : 'Trazar Ruta'}
+                    ${hasRoute ? 'Editar Lógica' : 'Trazar Ruta'}
                 </button>
+                ${hasRoute ? `
+                <button onclick="verRuta(${micro.id}, '${micro.numero_unidad}')" class="btn-sm secondary" style="flex: 1;" title="Visualizar la ruta">
+                    <i data-lucide="eye" style="width: 14px; height: 14px; vertical-align: middle; margin-right: 4px;"></i>
+                    Ver Ruta
+                </button>
+                ` : ''}
             </div>
         `;
         microsList.appendChild(card);
@@ -131,6 +137,12 @@ async function trazarMicro(combiId, nombre, rutaId) {
 
     localStorage.setItem('ruta_id_actual', finalRutaId);
     window.location.href = 'mapa_ida.html';
+}
+
+function verRuta(combiId, nombre) {
+    localStorage.setItem('combi_id_actual', combiId);
+    localStorage.setItem('micro_nombre_actual', nombre);
+    window.location.href = 'ver_ruta.html';
 }
 
 function addPriceRow() {

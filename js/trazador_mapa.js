@@ -1,8 +1,16 @@
 let map;
-let polyline;
-let points = [];
+let directionsService;
+let directionsRenderer;
+
+let originPoint = null;
+let destinationPoint = null;
+let waypoints = []; // { location: latLng, stopover: true }
+
+let routePolylineEncoded = null;
+let routeDistance = 0;
+let routeDuration = 0;
+
 let type = 'ida'; // Por defecto
-const API_BASE = '/geo_rutas/api';
 
 function initMap() {
     // Coordenadas por defecto (Tulancingo/Pachuca aprox)
@@ -11,24 +19,34 @@ function initMap() {
     map = new google.maps.Map(document.getElementById("map"), {
         center: center,
         zoom: 14,
-        mapId: 'DEMO_MAP_ID', // Requerido para algunas funciones modernas
         clickableIcons: false,
         disableDefaultUI: false,
         streetViewControl: false,
         fullscreenControl: true
     });
 
-    polyline = new google.maps.Polyline({
-        path: points,
-        geodesic: true,
-        strokeColor: type === 'ida' ? '#4f46e5' : '#ef4444',
-        strokeOpacity: 0.8,
-        strokeWeight: 4,
-        map: map
+    directionsService = new google.maps.DirectionsService();
+    directionsRenderer = new google.maps.DirectionsRenderer({
+        map: map,
+        draggable: true,
+        suppressMarkers: false,
+        polylineOptions: {
+            strokeColor: type === 'ida' ? '#4f46e5' : '#ef4444',
+            strokeOpacity: 0.8,
+            strokeWeight: 5
+        }
+    });
+
+    // Detectar si la ruta cambió al arrastrarla
+    directionsRenderer.addListener("directions_changed", () => {
+        const directions = directionsRenderer.getDirections();
+        if (directions && directions.routes && directions.routes.length > 0) {
+            extractRouteData(directions);
+        }
     });
 
     map.addListener("click", (e) => {
-        addPoint(e.latLng);
+        handleMapClick(e.latLng);
     });
 
     // Detectar tipo desde el body data-type o URL
@@ -36,42 +54,172 @@ function initMap() {
     document.getElementById('routeTitle').textContent = `Trazando ruta de ${type.toUpperCase()}`;
     document.getElementById('microName').textContent = localStorage.getItem('micro_nombre_actual') || 'Micro Seleccionada';
 
-    // Si es regreso, podríamos querer mostrar la de ida como referencia (opcional)
+    // Update stroke color based on type
     if (type === 'regreso') {
-        polyline.setOptions({ strokeColor: '#ef4444' });
+        directionsRenderer.setOptions({
+            polylineOptions: {
+                strokeColor: '#ef4444',
+                strokeOpacity: 0.8,
+                strokeWeight: 5
+            }
+        });
     }
 }
 
-function addPoint(latLng) {
-    points.push({
-        lat: latLng.lat(),
-        lng: latLng.lng()
+function handleMapClick(latLng) {
+    if (!originPoint) {
+        originPoint = latLng;
+        placeMarker(originPoint, "Origen");
+    } else if (!destinationPoint) {
+        destinationPoint = latLng;
+        calculateRoute();
+    } else {
+        // En modo 'Agregar parada', los clics siguientes añaden waypoints
+        const btn = document.getElementById('addWaypointBtn');
+        if (btn && btn.classList.contains('active')) {
+            waypoints.push({ location: latLng, stopover: true });
+            calculateRoute();
+            btn.classList.remove('active');
+            btn.style.background = '';
+            btn.style.color = '';
+        } else {
+            alert('Para agregar paradas, haz clic en el botón "Parada" y luego en el mapa. También puedes arrastrar la ruta.');
+        }
+    }
+    updatePointsCount();
+}
+
+let originMarker = null;
+function placeMarker(latLng, title) {
+    if (originMarker) originMarker.setMap(null);
+    originMarker = new google.maps.Marker({
+        position: latLng,
+        map: map,
+        title: title
     });
-    updatePolyline();
+}
+
+function toggleWaypointMode() {
+    if (!originPoint || !destinationPoint) {
+        alert("Primero establece un Origen y un Destino.");
+        return;
+    }
+    const btn = document.getElementById('addWaypointBtn');
+    btn.classList.toggle('active');
+    if (btn.classList.contains('active')) {
+        btn.style.background = 'var(--primary)';
+        btn.style.color = 'white';
+    } else {
+        btn.style.background = '';
+        btn.style.color = '';
+    }
+}
+
+function calculateRoute() {
+    if (!originPoint || !destinationPoint) return;
+
+    // Remover marcador temporal de origen porque directionsRenderer pondrá los suyos
+    if (originMarker) {
+        originMarker.setMap(null);
+        originMarker = null;
+    }
+
+    const request = {
+        origin: originPoint,
+        destination: destinationPoint,
+        waypoints: waypoints,
+        travelMode: google.maps.TravelMode.DRIVING,
+    };
+
+    directionsService.route(request, (result, status) => {
+        if (status === google.maps.DirectionsStatus.OK) {
+            directionsRenderer.setDirections(result);
+            extractRouteData(result);
+            document.getElementById('addWaypointBtn').style.display = 'inline-flex';
+            document.getElementById('saveBtn').disabled = false;
+        } else {
+            alert('Error al calcular la ruta: ' + status);
+        }
+    });
+}
+
+function extractRouteData(result) {
+    const route = result.routes[0];
+    routePolylineEncoded = route.overview_polyline;
+
+    // Sum distance and duration from all legs
+    routeDistance = 0;
+    routeDuration = 0;
+    route.legs.forEach(leg => {
+        if (leg.distance) routeDistance += leg.distance.value; // metros
+        if (leg.duration) routeDuration += leg.duration.value; // segundos
+    });
+
+    // Extracted directly from directions, update our state if they dragged markers
+    originPoint = route.legs[0].start_location;
+    destinationPoint = route.legs[route.legs.length - 1].end_location;
+
+    // Waypoints extracted from dragged route
+    waypoints = [];
+    if (route.legs.length > 1) {
+        for (let i = 0; i < route.legs.length - 1; i++) {
+            waypoints.push({ location: route.legs[i].end_location, stopover: true });
+        }
+    }
+
+    updatePointsCount();
 }
 
 function undoLastPoint() {
-    if (points.length > 0) {
-        points.pop();
-        updatePolyline();
+    if (waypoints.length > 0) {
+        waypoints.pop();
+        calculateRoute();
+    } else if (destinationPoint) {
+        destinationPoint = null;
+        directionsRenderer.setDirections({ routes: [] });
+        routePolylineEncoded = null;
+        document.getElementById('saveBtn').disabled = true;
+        document.getElementById('addWaypointBtn').style.display = 'none';
+        placeMarker(originPoint, "Origen");
+        updatePointsCount();
+    } else if (originPoint) {
+        originPoint = null;
+        if (originMarker) originMarker.setMap(null);
+        updatePointsCount();
     }
 }
 
 function clearAllPoints() {
-    if (confirm('¿Estás seguro de que deseas borrar todos los puntos trazados?')) {
-        points = [];
-        updatePolyline();
+    if (confirm('¿Estás seguro de que deseas borrar toda la ruta?')) {
+        originPoint = null;
+        destinationPoint = null;
+        waypoints = [];
+        routePolylineEncoded = null;
+        directionsRenderer.setDirections({ routes: [] });
+        if (originMarker) originMarker.setMap(null);
+        document.getElementById('saveBtn').disabled = true;
+        document.getElementById('addWaypointBtn').style.display = 'none';
+        const wBtn = document.getElementById('addWaypointBtn');
+        if (wBtn) {
+            wBtn.classList.remove('active');
+            wBtn.style.background = '';
+            wBtn.style.color = '';
+        }
+        updatePointsCount();
     }
 }
 
-function updatePolyline() {
-    polyline.setPath(points);
-    document.getElementById('pointsCount').textContent = points.length;
+function updatePointsCount() {
+    let count = 0;
+    if (originPoint) count++;
+    if (destinationPoint) count++;
+    count += waypoints.length;
+    document.getElementById('pointsCount').textContent = count;
 }
 
 async function saveRoute() {
-    if (points.length < 2) {
-        alert('Debes trazar al menos 2 puntos para formar una ruta.');
+    if (!routePolylineEncoded) {
+        alert('Debes calcular una ruta válida primero.');
         return;
     }
 
@@ -89,7 +237,9 @@ async function saveRoute() {
     const result = await api.post('/rutas/guardar_puntos.php', {
         ruta_id: parseInt(ruta_id),
         tipo: type,
-        puntos: points
+        polyline: routePolylineEncoded,
+        distancia_metros: routeDistance,
+        duracion_segundos: routeDuration
     });
 
     if (result.success) {
@@ -135,10 +285,18 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     }, 5000);
 
-    document.getElementById('undoBtn').addEventListener('click', undoLastPoint);
-    document.getElementById('clearBtn').addEventListener('click', clearAllPoints);
-    document.getElementById('saveBtn').addEventListener('click', saveRoute);
+    const undoBtn = document.getElementById('undoBtn');
+    if (undoBtn) undoBtn.addEventListener('click', undoLastPoint);
+
+    const clearBtn = document.getElementById('clearBtn');
+    if (clearBtn) clearBtn.addEventListener('click', clearAllPoints);
+
+    const saveBtn = document.getElementById('saveBtn');
+    if (saveBtn) saveBtn.addEventListener('click', saveRoute);
+
+    const addWaypointBtn = document.getElementById('addWaypointBtn');
+    if (addWaypointBtn) addWaypointBtn.addEventListener('click', toggleWaypointMode);
 
     // Sincronizar tema de iconos
-    if (ui) ui.updateThemeIcons(localStorage.getItem('theme') || 'dark');
+    if (typeof ui !== 'undefined' && ui.updateThemeIcons) ui.updateThemeIcons(localStorage.getItem('theme') || 'dark');
 });
