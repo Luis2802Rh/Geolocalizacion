@@ -13,13 +13,15 @@ $conexion = $database->connect();
 
 $data = json_decode(file_get_contents("php://input"), true);
 
-if (!isset($data["ruta_id"]) || !isset($data["tipo"]) || !isset($data["puntos"])) {
+if (!isset($data["ruta_id"]) || !isset($data["tipo"]) || !isset($data["polyline"])) {
     Response::error("Datos incompletos");
 }
 
 $ruta_id = $data["ruta_id"];
 $tipo = $data["tipo"]; // ida o regreso
-$puntos = $data["puntos"];
+$polyline = $data["polyline"];
+$distancia = $data["distancia_metros"] ?? 0;
+$duracion = $data["duracion_segundos"] ?? 0;
 
 // Validar tipo
 if (!in_array($tipo, ["ida", "regreso"])) {
@@ -27,32 +29,17 @@ if (!in_array($tipo, ["ida", "regreso"])) {
 }
 
 try {
-    $conexion->beginTransaction();
-
-    // 1. Eliminar puntos previos de este tipo para esta ruta
-    $del = $conexion->prepare("DELETE FROM ruta_puntos WHERE ruta_id = ? AND tipo = ?");
-    $del->execute([$ruta_id, $tipo]);
-
-    // 2. Insertar nuevos puntos
-    $stmt = $conexion->prepare("
-        INSERT INTO ruta_puntos (ruta_id, tipo, latitud, longitud, orden)
-        VALUES (?, ?, ?, ?, ?)
-    ");
-
-    foreach ($puntos as $index => $punto) {
-        $stmt->execute([
-            $ruta_id,
-            $tipo,
-            $punto["lat"],
-            $punto["lng"],
-            $punto["orden"] ?? ($index + 1)
-        ]);
+    // 1. Actualizar la tabla de rutas
+    if ($tipo === "ida") {
+        $stmt = $conexion->prepare("UPDATE rutas SET polyline_ida = ?, distancia_ida = ?, duracion_ida = ? WHERE id = ?");
+    } else {
+        $stmt = $conexion->prepare("UPDATE rutas SET polyline_regreso = ?, distancia_regreso = ?, duracion_regreso = ? WHERE id = ?");
     }
+    
+    $stmt->execute([$polyline, $distancia, $duracion, $ruta_id]);
 
-    $conexion->commit();
-    Response::success(null, "Puntos guardados correctamente");
+    Response::success(null, "Datos de ruta guardados correctamente");
 
 } catch (PDOException $e) {
-    $conexion->rollBack();
     Response::error("Error al guardar puntos: " . $e->getMessage());
 }

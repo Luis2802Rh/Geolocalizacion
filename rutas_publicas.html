@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Rutas Disponibles - Geo Rutas</title>
+    <link rel="stylesheet" href="css/style.css">
+    <script src="https://unpkg.com/lucide@latest"></script>
+</head>
+
+<body style="background: var(--bg);">
+    <nav class="navbar"
+        style="padding: 1rem 2rem; background: var(--card-bg); border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 100;">
+        <div
+            style="display: flex; justify-content: space-between; align-items: center; max-width: 1200px; margin: 0 auto; width: 100%;">
+            <a href="index.html" style="text-decoration: none;">
+                <h2 class="top-logo" style="margin: 0; font-size: 1.5rem;">
+                    Geo Rutas <span style="font-weight: 300; opacity: 0.7;">Público</span>
+                </h2>
+            </a>
+            <div>
+                <a href="index.html" class="btn-sm secondary" style="text-decoration: none;">Acceso Trazadores</a>
+            </div>
+        </div>
+    </nav>
+
+    <main class="container" style="max-width: 1200px; padding-top: 2rem;">
+        <div style="text-align: center; margin-bottom: 3rem;">
+            <h1 style="color: var(--primary); margin-bottom: 1rem;">Explora las Rutas de la Ciudad</h1>
+            <p style="color: var(--text-muted); font-size: 1.1rem; max-width: 600px; margin: 0 auto;">
+                Consulta los recorridos de transporte público trazados oficialmente, con precios y paradas detalladas.
+            </p>
+        </div>
+
+        <div id="loading" style="text-align: center; padding: 4rem;">
+            <i data-lucide="loader-2" class="spin" style="width: 48px; height: 48px; color: var(--primary);"></i>
+            <p style="color: var(--text-muted); margin-top: 1rem;">Cargando rutas disponibles...</p>
+        </div>
+
+        <div id="publicRutasGrid" class="grid"
+            style="display: none; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));">
+            <!-- Las tarjetas de rutas se generarán aquí dinámicamente -->
+        </div>
+    </main>
+
+    <script src="js/api.js"></script>
+    <script src="js/rutas_publicas.js"></script>
+    <script>
+        lucide.createIcons();
+    </script>
+</body>
+
+</html>
