@@ -1,19 +1,19 @@
 let map;
 
 async function initMap() {
-    // Coordenadas por defecto
+    // Coordenadas por defecto (Tulancingo/Pachuca)
     const center = { lat: 20.085, lng: -98.37 };
 
     map = new google.maps.Map(document.getElementById("map"), {
         center: center,
         zoom: 13,
         clickableIcons: false,
-        disableDefaultUI: false, // Permitir zoom y controles naturales
+        disableDefaultUI: false,
         streetViewControl: false,
         fullscreenControl: true
     });
 
-    // Leer la combi seleccionada 
+    // Leer la combi seleccionada
     const combiId = localStorage.getItem('combi_id_actual');
     const microNombre = localStorage.getItem('micro_nombre_actual');
 
@@ -27,7 +27,7 @@ async function initMap() {
         return;
     }
 
-    // Traer la info de esta combi desde el endpoint
+    // Traer la info de esta combi desde el endpoint público
     const result = await api.get('/combis/get_public_detail.php?id=' + combiId);
 
     if (!result.success) {
@@ -35,44 +35,56 @@ async function initMap() {
         return;
     }
 
-    const data = result.data.ruta;
+    // La respuesta tiene: { id, numero_unidad, descripcion, ruta: { polyline_ida, polyline_regreso, ... }, precios: [] }
+    const rutaData = result.data.ruta;
     const bounds = new google.maps.LatLngBounds();
+    let hasRoutes = false;
 
     // Dibujar IDA (Azul)
-    if (data.ida && data.ida.polyline) {
-        const pathIda = google.maps.geometry.encoding.decodePath(data.ida.polyline);
-        const polyIda = new google.maps.Polyline({
-            path: pathIda,
-            geodesic: true,
-            strokeColor: '#4f46e5',
-            strokeOpacity: 0.8,
-            strokeWeight: 5,
-            map: map
-        });
-
-        // Extender límites para ajustar la pantalla a toda la ida
-        pathIda.forEach(latLng => bounds.extend(latLng));
+    if (rutaData && rutaData.polyline_ida) {
+        const pathIda = google.maps.geometry.encoding.decodePath(rutaData.polyline_ida);
+        if (pathIda.length > 0) {
+            new google.maps.Polyline({
+                path: pathIda,
+                geodesic: true,
+                strokeColor: '#4f46e5',
+                strokeOpacity: 0.85,
+                strokeWeight: 5,
+                map: map
+            });
+            pathIda.forEach(latLng => bounds.extend(latLng));
+            hasRoutes = true;
+        }
     }
 
     // Dibujar REGRESO (Rojo)
-    if (data.regreso && data.regreso.polyline) {
-        const pathRegreso = google.maps.geometry.encoding.decodePath(data.regreso.polyline);
-        const polyRegreso = new google.maps.Polyline({
-            path: pathRegreso,
-            geodesic: true,
-            strokeColor: '#ef4444', // Rojo para el regreso
-            strokeOpacity: 0.8,
-            strokeWeight: 5,
-            map: map
-        });
-
-        // Extender límites también con el regreso
-        pathRegreso.forEach(latLng => bounds.extend(latLng));
+    if (rutaData && rutaData.polyline_regreso) {
+        const pathRegreso = google.maps.geometry.encoding.decodePath(rutaData.polyline_regreso);
+        if (pathRegreso.length > 0) {
+            new google.maps.Polyline({
+                path: pathRegreso,
+                geodesic: true,
+                strokeColor: '#ef4444',
+                strokeOpacity: 0.85,
+                strokeWeight: 5,
+                map: map
+            });
+            pathRegreso.forEach(latLng => bounds.extend(latLng));
+            hasRoutes = true;
+        }
     }
 
-    // Ajustar el zoom y posición para que quepan completas ambas rutas orgánicamente
-    if (!bounds.isEmpty()) {
+    // Ajustar el mapa para que quepan ambas rutas
+    if (hasRoutes && !bounds.isEmpty()) {
         map.fitBounds(bounds);
+    } else {
+        const mapDiv = document.getElementById('map');
+        mapDiv.insertAdjacentHTML('afterbegin', `
+            <div style="position:absolute;top:20px;left:50%;transform:translateX(-50%);
+                background:rgba(0,0,0,0.6);color:white;padding:10px 20px;border-radius:8px;z-index:10;font-size:0.85rem;">
+                ⚠️ Esta micro aún no tiene ruta trazada.
+            </div>
+        `);
     }
 }
 
@@ -84,7 +96,7 @@ window.gm_authFailure = function () {
             <i data-lucide="map-pin-off" style="width: 48px; height: 48px; color: var(--error); margin-bottom: 1rem;"></i>
             <h4 style="color: var(--text);">Error de Google Maps</h4>
             <p style="color: var(--text-muted); max-width: 400px; margin-top: 0.5rem;">
-                Parece que falta la <strong>API KEY</strong> de Google Maps o es inválida. 
+                Parece que falta la <strong>API KEY</strong> de Google Maps o es inválida.
                 Por favor asegura que la consola Google Cloud esté bien configurada.
             </p>
         </div>
@@ -93,6 +105,5 @@ window.gm_authFailure = function () {
 };
 
 document.addEventListener('DOMContentLoaded', () => {
-    // Sincronizar tema de iconos
     if (typeof ui !== 'undefined' && ui.updateThemeIcons) ui.updateThemeIcons(localStorage.getItem('theme') || 'dark');
 });

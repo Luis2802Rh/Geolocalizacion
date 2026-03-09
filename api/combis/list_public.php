@@ -7,6 +7,7 @@ header("Content-Type: application/json");
 // Permitir CORS para la app móvil
 header("Access-Control-Allow-Origin: *");
 header("Access-Control-Allow-Methods: GET, OPTIONS");
+header("Access-Control-Allow-Headers: Content-Type, Authorization");
 
 if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') {
     http_response_code(200);
@@ -17,16 +18,25 @@ try {
     $database = new Database();
     $conexion = $database->connect();
 
-    // 1. Obtener todas las combis
+    // Obtener TODAS las combis registradas (independiente de si tienen ruta o no)
     $stmtCombis = $conexion->prepare("
-        SELECT id, numero_unidad, descripcion
+        SELECT id, numero_unidad, descripcion, created_at
         FROM combis
         ORDER BY numero_unidad ASC
     ");
     $stmtCombis->execute();
     $combis = $stmtCombis->fetchAll(PDO::FETCH_ASSOC);
 
-    Response::success($combis, "Catálogo de combis obtenido con éxito");
+    // Formatear la respuesta con tipado correcto
+    $resultado = array_map(function ($c) {
+        return [
+            "id"            => (int)$c["id"],
+            "numero_unidad" => $c["numero_unidad"],
+            "descripcion"   => $c["descripcion"] ?? ""
+        ];
+    }, $combis);
+
+    Response::success($resultado, "Catálogo de combis obtenido con éxito");
 
 } catch (PDOException $e) {
     Response::error("Error al obtener el catálogo: " . $e->getMessage());
